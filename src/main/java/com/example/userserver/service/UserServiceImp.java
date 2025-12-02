@@ -2,15 +2,20 @@ package com.example.userserver.service;
 
 import com.example.userserver.UserRepository;
 import com.example.userserver.UserService;
+import com.example.userserver.filter.FilteringFactory;
 import com.example.userserver.mapper.UserMapper;
 import com.example.userserver.model.Dto.CreateUserDto;
+import com.example.userserver.model.Dto.FilterDto;
 import com.example.userserver.model.Dto.UpdateUserDto;
 import com.example.userserver.model.Dto.UserResponse;
 import com.example.userserver.model.Users;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 
 @RequiredArgsConstructor
 @Service
@@ -20,9 +25,21 @@ public class UserServiceImp implements UserService {
     private final CounterService counterService;
 
     @Override
-    public List<UserResponse> findAll() {
-        List<Users> users = userRepository.findAll();
-        return users.stream().map(userMapper::toUserResponse).toList() ;
+    public Page<UserResponse> filter(FilterDto filter, int page, int size)
+    {
+        Sort sort = Sort.by(Sort.Direction.ASC, "name");
+        Pageable pageable = PageRequest.of(page, size, sort);
+        Page<Users> users = userRepository.findAllWithFilter(Users.class,FilteringFactory.parseFromParams(filter.filter(), Users.class),pageable);
+
+        return users.map(userMapper::toUserResponse);
+    }
+
+    @Override
+    public Page<UserResponse> findAll(int page, int size) {
+        Sort sort = Sort.by(Sort.Direction.ASC, "name");
+        Pageable pageable = PageRequest.of(page, size, sort);
+        Page<Users> usersPage = userRepository.findAll(pageable);
+        return usersPage.map(userMapper::toUserResponse) ;
     }
 
     @Override
